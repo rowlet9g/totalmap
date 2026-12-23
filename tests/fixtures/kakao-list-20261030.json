@@ -1,0 +1,419 @@
+[
+  {
+    "cls": "MAP NOTOUCH FIXIE LOGIN",
+    "parent": null,
+    "tag": "body"
+  },
+  {
+    "cls": "Info",
+    "parent": 0,
+    "tag": "div"
+  },
+  {
+    "cls": "body",
+    "parent": 1,
+    "tag": "div"
+  },
+  {
+    "cls": "FavoriteListView",
+    "parent": 2,
+    "tag": "div"
+  },
+  {
+    "cls": "screen_out",
+    "parent": 3,
+    "tag": "h2",
+    "text": "MY"
+  },
+  {
+    "cls": "favorite_interlock",
+    "parent": 3,
+    "tag": "div"
+  },
+  {
+    "cls": "favorite_result",
+    "parent": 5,
+    "tag": "div"
+  },
+  {
+    "cls": "screen_out",
+    "parent": 6,
+    "tag": "h3",
+    "text": "즐겨찾기"
+  },
+  {
+    "cls": "favorite_directory",
+    "parent": 6,
+    "tag": "div"
+  },
+  {
+    "cls": "",
+    "parent": 8,
+    "tag": "div"
+  },
+  {
+    "cls": "",
+    "parent": 9,
+    "tag": "div"
+  },
+  {
+    "cls": "FavoriteDetailSummary",
+    "parent": 10,
+    "tag": "div"
+  },
+  {
+    "cls": "tit_summary",
+    "parent": 11,
+    "tag": "h4",
+    "text": "cuisine"
+  },
+  {
+    "cls": "desc_summary",
+    "parent": 11,
+    "tag": "div"
+  },
+  {
+    "cls": "txt_refer",
+    "parent": 13,
+    "tag": "span",
+    "text": "구독"
+  },
+  {
+    "cls": "num",
+    "parent": 14,
+    "tag": "span",
+    "text": "0"
+  },
+  {
+    "cls": "bar",
+    "parent": 13,
+    "tag": "span"
+  },
+  {
+    "cls": "txt_refer",
+    "parent": 13,
+    "tag": "span",
+    "text": "조회"
+  },
+  {
+    "cls": "num",
+    "parent": 17,
+    "tag": "span",
+    "text": "7"
+  },
+  {
+    "cls": "bar",
+    "parent": 13,
+    "tag": "span"
+  },
+  {
+    "cls": "txt_refer",
+    "parent": 13,
+    "tag": "span",
+    "text": "비공개"
+  },
+  {
+    "cls": "ico_mypage ico_lock",
+    "parent": 20,
+    "tag": "span"
+  },
+  {
+    "cls": "util_summary",
+    "parent": 11,
+    "tag": "div"
+  },
+  {
+    "cls": "btn_util",
+    "parent": 22,
+    "tag": "button",
+    "text": "공유"
+  },
+  {
+    "cls": "ico_function ico_share",
+    "parent": 23,
+    "tag": "span"
+  },
+  {
+    "cls": "btn_util",
+    "parent": 22,
+    "tag": "button",
+    "text": "수정"
+  },
+  {
+    "cls": "ico_mypage ico_edit",
+    "parent": 25,
+    "tag": "span"
+  },
+  {
+    "cls": "ico_mypage btn_back",
+    "parent": 11,
+    "tag": "a",
+    "text": "뒤로가기"
+  },
+  {
+    "cls": "info_summary",
+    "parent": 11,
+    "tag": "div"
+  },
+  {
+    "cls": "FilterSelectBoxView",
+    "parent": 28,
+    "tag": "div"
+  },
+  {
+    "cls": "screen_out",
+    "parent": 29,
+    "tag": "strong",
+    "text": "카테고리 선택상자"
+  },
+  {
+    "cls": "screen_out",
+    "parent": 29,
+    "tag": "em",
+    "text": "선택내용 :"
+  },
+  {
+    "cls": "label",
+    "parent": 29,
+    "tag": "a"
+  },
+  {
+    "cls": "",
+    "parent": 32,
+    "tag": "span",
+    "text": "전체"
+  },
+  {
+    "cls": "num",
+    "parent": 32,
+    "tag": "em",
+    "text": "124"
+  },
+  {
+    "cls": "screen_out",
+    "parent": 29,
+    "tag": "em",
+    "text": "선택옵션"
+  },
+  {
+    "cls": "FilterSelectBoxView",
+    "parent": 28,
+    "tag": "div"
+  },
+  {
+    "cls": "screen_out",
+    "parent": 36,
+    "tag": "strong",
+    "text": "카테고리 선택상자"
+  },
+  {
+    "cls": "screen_out",
+    "parent": 36,
+    "tag": "em",
+    "text": "선택내용 :"
+  },
+  {
+    "cls": "label",
+    "parent": 36,
+    "tag": "a"
+  },
+  {
+    "cls": "",
+    "parent": 39,
+    "tag": "span",
+    "text": "등록순"
+  },
+  {
+    "cls": "num",
+    "parent": 39,
+    "tag": "em"
+  },
+  {
+    "cls": "screen_out",
+    "parent": 36,
+    "tag": "em",
+    "text": "선택옵션"
+  },
+  {
+    "cls": "FavoriteBodyList",
+    "parent": 8,
+    "tag": "div"
+  },
+  {
+    "cls": "list_detail",
+    "parent": 43,
+    "tag": "ul"
+  },
+  {
+    "cls": "FavoriteDetailItem ",
+    "parent": 44,
+    "tag": "li"
+  },
+  {
+    "cls": "FavoriteInformationBundle",
+    "parent": 45,
+    "tag": "div"
+  },
+  {
+    "cls": "ico_favorite ico_circle type07",
+    "parent": 46,
+    "tag": "span"
+  },
+  {
+    "cls": "ico_favorite star",
+    "parent": 47,
+    "tag": "span",
+    "text": "장소"
+  },
+  {
+    "cls": "info_directory",
+    "parent": 46,
+    "tag": "div"
+  },
+  {
+    "cls": "directory_info",
+    "parent": 49,
+    "tag": "div"
+  },
+  {
+    "cls": "tit_directory",
+    "parent": 50,
+    "tag": "div"
+  },
+  {
+    "cls": "txt_directory",
+    "parent": 51,
+    "tag": "strong"
+  },
+  {
+    "cls": "link_txt",
+    "parent": 52,
+    "tag": "a",
+    "text": "예시식당 A"
+  },
+  {
+    "cls": "desc_directory",
+    "parent": 50,
+    "tag": "div"
+  },
+  {
+    "cls": "desc_region",
+    "parent": 54,
+    "tag": "span",
+    "text": "서울 예시구 예시로 10"
+  },
+  {
+    "cls": "btn_more",
+    "parent": 46,
+    "tag": "button"
+  },
+  {
+    "cls": "ico_mypage ico_more",
+    "parent": 56,
+    "tag": "span",
+    "text": "더보기"
+  },
+  {
+    "cls": "FavoriteDetailItem ",
+    "parent": 44,
+    "tag": "li"
+  },
+  {
+    "cls": "FavoriteInformationBundle",
+    "parent": 58,
+    "tag": "div"
+  },
+  {
+    "cls": "ico_favorite ico_circle type07",
+    "parent": 59,
+    "tag": "span"
+  },
+  {
+    "cls": "ico_favorite star",
+    "parent": 60,
+    "tag": "span",
+    "text": "장소"
+  },
+  {
+    "cls": "info_directory",
+    "parent": 59,
+    "tag": "div"
+  },
+  {
+    "cls": "directory_info",
+    "parent": 62,
+    "tag": "div"
+  },
+  {
+    "cls": "tit_directory",
+    "parent": 63,
+    "tag": "div"
+  },
+  {
+    "cls": "txt_directory",
+    "parent": 64,
+    "tag": "strong"
+  },
+  {
+    "cls": "link_txt",
+    "parent": 65,
+    "tag": "a",
+    "text": "예시식당 B"
+  },
+  {
+    "cls": "desc_directory",
+    "parent": 63,
+    "tag": "div"
+  },
+  {
+    "cls": "desc_region",
+    "parent": 67,
+    "tag": "span",
+    "text": "경기 예시시 예시길 20"
+  },
+  {
+    "cls": "btn_more",
+    "parent": 59,
+    "tag": "button"
+  },
+  {
+    "cls": "ico_mypage ico_more",
+    "parent": 69,
+    "tag": "span",
+    "text": "더보기"
+  },
+  {
+    "cls": "pages",
+    "parent": 43,
+    "tag": "div"
+  },
+  {
+    "cls": "pageWrap",
+    "parent": 71,
+    "tag": "div"
+  },
+  {
+    "cls": "prev disabled",
+    "parent": 72,
+    "tag": "button",
+    "text": "이전"
+  },
+  {
+    "cls": "ACTIVE",
+    "parent": 72,
+    "tag": "a",
+    "text": "1"
+  },
+  {
+    "cls": "INACTIVE",
+    "parent": 72,
+    "tag": "a",
+    "text": "2"
+  },
+  {
+    "cls": "next disabled",
+    "parent": 72,
+    "tag": "button",
+    "text": "다음"
+  }
+]

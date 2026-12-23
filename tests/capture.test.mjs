@@ -14,12 +14,13 @@ function element(tag, text = '', children = [], attrs = {}) {
   for (const child of children) child.parentElement = node;
   return node;
 }
-function execute(body, hostname = 'map.naver.com') {
-  return vm.runInNewContext(`(${inspectPage.toString()})()`, {
+function execute(body, hostname = 'map.naver.com', request = {}, querySelectorAll = () => []) {
+  return vm.runInNewContext(`(${inspectPage.toString()})(request)`, {
     location: { hostname, href: `https://${hostname}/` },
-    document: { body, querySelectorAll: () => [] },
+    document: { body, querySelectorAll },
     getComputedStyle: node => node.style,
     URL,
+    request,
   });
 }
 test('zero anchors retains button/div list evidence instead of implying empty saves', () => {
@@ -37,6 +38,25 @@ test('diagnostics does not serialize scripts, text inputs or arbitrary data attr
 test('hidden subtrees are excluded from structural diagnostics', () => {
   const hidden = element('div', 'hidden data'); hidden.style.display = 'none';
   assert(!JSON.stringify(execute(element('body', '', [hidden]))).includes('hidden data'));
+});
+
+test('field diagnostics retain only allowed literal text and omit private labels and link text', () => {
+  const body = element('body', '', [element('span', '예시장소07', [], { class: 'new-name' }),
+    element('span', '주소'), element('div', 'private saved memo', [], { 'aria-label': 'private label' }),
+    element('a', 'private review', [], { href: 'https://example.test/private' })]);
+  const result = execute(body, 'pcmap.place.naver.com', { textAllowlist: ['예시장소07', '주소'] },
+    selector => selector === 'a[href]' ? [body.children[3]] : []);
+  const serialized = JSON.stringify(result);
+  assert(serialized.includes('예시장소07')); assert(serialized.includes('주소'));
+  assert(!serialized.includes('private')); assert.equal(result.links.length, 0);
+  assert.equal(result.listSignals.length, 0);
+});
+
+test('CSS-hidden and transparent popup subtrees are absent from structural diagnostics', () => {
+  for (const style of [{ visibility: 'hidden' }, { opacity: '0' }]) {
+    const wrapper = element('div', '', [element('div', 'HIDDEN POPUP')]); Object.assign(wrapper.style, style);
+    assert(!JSON.stringify(execute(element('body', '', [wrapper]))).includes('HIDDEN POPUP'));
+  }
 });
 
 function savedCard(attrs = {}) {
@@ -97,4 +117,19 @@ test('diagnostics excludes image URLs and never inspects React internals', () =>
   const row = result.structure.find(r => r.tag === 'li');
   assert.equal(row.thumbSrcs, undefined);
   assert.equal(row.reactKeys, undefined);
+});
+
+test('loading structure can retain the footer while omitting saved-card text and notes', () => {
+  const { body, card } = savedCard();
+  card.children.push(element('div', 'PRIVATE MEMO'));
+  const anchor = element('a', 'PRIVATE LINK', [], { href: 'https://private.example/' });
+  anchor.getClientRects = () => [{}]; anchor.parentElement = card; anchor.href = 'https://private.example/';
+  card.children.push(anchor);
+  body.children.push(element('button', '추가 로딩'));
+  const result = execute(body, 'pages.map.naver.com', { omitSavedCardContent: true }, selector => selector === 'iframe' ? [] : [anchor]);
+  assert(!JSON.stringify(result).includes('PRIVATE MEMO'));
+  assert(!JSON.stringify(result).includes('테스트 장소'));
+  assert.equal(result.links.length, 0); assert(!JSON.stringify(result).includes('PRIVATE LINK'));
+  assert(result.structure.some(row => row.text === '추가 로딩'));
+  assert(result.structure.some(row => row.tag === 'li'));
 });

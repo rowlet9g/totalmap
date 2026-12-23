@@ -3,7 +3,52 @@ import { parsePlaceLink, providerForPage } from './core/links.js';
 import { load, save, download } from './storage.js';
 import { LABELS } from './core/config.js';
 import { buildNaverDetailSample, inspectNaverDetailUrl, attachNaverDetailFields, inspectNaverDetailFields } from './core/detail.js';
+import { inspectNaverSavedList } from './core/naver-list.js';
+import { loadCollections } from './collection-storage.js';
 const status = document.querySelector('#status');
+document.querySelector('#connect-agent').addEventListener('click', async event => {
+  event.target.disabled = true;
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const provider = providerForPage(tab?.url);
+    if (!['naver', 'kakao'].includes(provider)) throw Error('네이버 또는 카카오 지도 탭에서 로컬 추출 연결을 시작하세요.');
+    const origins = provider === 'kakao' ? ['https://map.kakao.com/*', 'http://127.0.0.1/*'] :
+      ['https://map.naver.com/*', 'https://pages.map.naver.com/*', 'https://pcmap.place.naver.com/*', 'https://pt.map.naver.com/*', 'http://127.0.0.1/*'];
+    if (!await chrome.permissions.request({ origins })) throw Error('선택한 지도와 이 PC의 연결 권한이 허용되지 않았습니다.');
+    await chrome.storage.local.set({ 'totalmap-agent-connection': { enabled: true, tabId: tab.id, provider } });
+    await chrome.tabs.create({ url: chrome.runtime.getURL(`agent.html?tab=${tab.id}`), active: true });
+    status.textContent = '로컬 추출 연결 화면을 열었습니다. 연결 화면과 지도 탭을 유지하세요.';
+  } catch (error) { status.textContent = `로컬 추출 연결 실패: ${error.message}`; }
+  finally { event.target.disabled = false; }
+});
+
+async function openCollector(resume = false) {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (providerForPage(tab?.url) !== 'naver') throw Error('네이버 저장 목록의 전체 탭에서 실행하세요.');
+  if (!await chrome.permissions.contains({ origins: ['https://pages.map.naver.com/*', 'https://pcmap.place.naver.com/*'] }))
+    throw Error('먼저 네이버 저장 패널 연결을 눌러 접근을 허용하세요.');
+  const query = new URLSearchParams({ tab: String(tab.id), category: document.querySelector('#category').value,
+    limit: document.querySelector('#collection-limit').value });
+  if (resume) {
+    const results = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true },
+      func: inspectNaverSavedList, args: [{ action: 'peek' }] });
+    const panels = results.map(value => value.result).filter(Boolean);
+    if (panels.length !== 1 || panels[0].issue) throw Error(panels[0]?.issue || '저장 목록 한 개를 열고 실행하세요.');
+    const jobs = await loadCollections();
+    const job = jobs.findLast(value => value.list?.id === panels[0].list.id && value.status !== 'enumerated');
+    if (!job) throw Error('이 목록의 이어갈 수집 기록이 없습니다. 새 수집을 시작하세요.');
+    query.set('job', job.id);
+  }
+  await chrome.tabs.create({ url: chrome.runtime.getURL(`collector.html?${query}`) });
+}
+for (const [selector, resume] of [['#collect-list', false], ['#resume-list', true]]) {
+  document.querySelector(selector).addEventListener('click', async event => {
+    event.target.disabled = true;
+    try { await openCollector(resume); }
+    catch (error) { status.textContent = `자동 수집 시작 실패: ${error.message}`; }
+    finally { event.target.disabled = false; }
+  });
+}
 
 document.querySelector('#read-place').addEventListener('click', async event => {
   event.target.disabled = true;

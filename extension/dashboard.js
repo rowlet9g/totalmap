@@ -1,6 +1,7 @@
 import { PROVIDERS, LABELS, CATEGORIES, LIST_NAMES, REFERENCE_COUNTS } from './core/config.js';
 import { planSync } from './core/engine.js';
 import { load, save, download, isExtension } from './storage.js';
+import { loadCollections } from './collection-storage.js';
 const $ = selector => document.querySelector(selector);
 const el = (tag, text, cls) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (cls) node.className = cls; return node; };
 const report = message => { $('#status').textContent = message; };
@@ -19,6 +20,23 @@ for (const category of CATEGORIES) {
 }
 async function render() {
   const state = await load(); $('#captures').replaceChildren();
+  const collections = await loadCollections(); $('#collections').replaceChildren();
+  if (!collections.length) $('#collections').append(el('p', '자동 수집 기록 없음'));
+  for (const job of [...collections].reverse()) {
+    const row = el('article', undefined, 'capture');
+    const labels = { running: '수집 중 또는 창 닫힘', paused: '일시정지', sampled: '표본 수집 완료',
+      enumerated: '표시 개수까지 수집 완료', 'needs-review': '목록 끝까지 순회 · 미확인 항목 남음', failed: '수집 중단' };
+    row.append(el('h3', `${job.list?.name ?? '목록 미확인'} · ${job.records.length}/${job.list?.expectedCount ?? '?'}개`),
+      el('p', `${labels[job.status] ?? job.status} · 폴더 ID ${job.list?.id ?? '미확인'}`),
+      el('p', '계정·국가·전체 소속 검증 전 기록입니다. 동기화 또는 삭제 판단에 사용하지 않습니다.'));
+    if (job.error) row.append(el('p', job.error));
+    if (job.pendingCards?.length) row.append(el('p', `보류 기록 ${job.pendingCards.length}건 · 수집 화면에서 이름과 실패 이유를 확인할 수 있습니다.`));
+    if (isExtension) {
+      const link = el('a', '수집 화면 열기'); link.href = chrome.runtime.getURL(`collector.html?job=${encodeURIComponent(job.id)}`);
+      link.target = '_blank'; row.append(link);
+    }
+    $('#collections').append(row);
+  }
   $('#detail-reads').replaceChildren();
   if (!state.detailReads?.length) $('#detail-reads').append(el('p', '상세 URL 읽기 기록 없음'));
   for (const sample of [...(state.detailReads ?? [])].reverse()) {
@@ -44,7 +62,8 @@ async function render() {
 }
 $('#refresh').addEventListener('click', () => render().catch(e => report(e.message)));
 $('#export').addEventListener('click', async () => {
-  try { const state = await load(); download({ version: 1, kind: 'totalmap-diagnostics', captures: state.captures, detailReads: state.detailReads ?? [] }, `totalmap-diagnostics-${Date.now()}.json`); }
+  try { const state = await load(); download({ version: 1, kind: 'totalmap-diagnostics', captures: state.captures,
+    detailReads: state.detailReads ?? [], collections: await loadCollections() }, `totalmap-diagnostics-${Date.now()}.json`); }
   catch (e) { report(e.message); }
 });
 $('#import').addEventListener('change', async event => {

@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 test('automatic place read saves scoped fields; navigation, stale identity, missing address and storage failure cannot report success', async () => {
   const previousDocument = globalThis.document, previousChrome = globalThis.chrome;
   const controls = new Map();
-  for (const selector of ['#status', '#read-detail', '#read-place', '#detail-name', '#category', '#connect-naver', '#dashboard', '#capture'])
+  for (const selector of ['#status', '#read-detail', '#read-place', '#detail-name', '#category', '#connect-naver', '#dashboard', '#capture', '#collect-list', '#resume-list', '#collection-limit', '#connect-agent'])
     controls.set(selector, { value: '', textContent: '', addEventListener(type, callback) { this[type] = callback; } });
-  const url = 'https://map.naver.com/p/entry/place/1463187795?view=not-retained';
-  const title = '스팀하우스 인덕원점 - 네이버지도';
+  const url = 'https://map.naver.com/p/entry/place/9100000099?view=not-retained';
+  const title = '예시식당 본점 - 네이버지도';
   let mode = 'success', queries = 0, saves = 0;
   let stored = { version: 1, captures: [{ kind: 'prior-diagnostic' }], detailReads: [], input: null };
   globalThis.document = { querySelector: selector => controls.get(selector) };
@@ -19,9 +19,9 @@ test('automatic place read saves scoped fields; navigation, stale identity, miss
     } },
     scripting: { async executeScript({ func }) {
       assert.equal(func.name, 'inspectNaverDetailFields');
-      return [{ result: { sourceUrl: `https://pcmap.place.naver.com/place/${mode === 'different-id' ? '999' : '1463187795'}/home`,
-        name: mode === 'stale-name' ? '다른 식당' : '스팀하우스 인덕원점',
-        address: mode === 'missing-address' ? '' : '경기 안양시 동안구 인덕원로 19-2 1층' } }];
+      return [{ result: { sourceUrl: `https://pcmap.place.naver.com/place/${mode === 'different-id' ? '999' : '9100000099'}/home`,
+        name: mode === 'stale-name' ? '다른 식당' : '예시식당 본점',
+        address: mode === 'missing-address' ? '' : '경기 예시시 예시구 예시로 19-2 1층' } }];
     } },
     storage: { local: {
       async get(key) { return { [key]: structuredClone(stored) }; },
@@ -33,8 +33,8 @@ test('automatic place read saves scoped fields; navigation, stale identity, miss
     const button = controls.get('#read-place');
     await button.click({ target: button });
     assert.equal(saves, 1);
-    assert.equal(stored.detailReads[0].placeName, '스팀하우스 인덕원점');
-    assert.equal(stored.detailReads[0].address, '경기 안양시 동안구 인덕원로 19-2 1층');
+    assert.equal(stored.detailReads[0].placeName, '예시식당 본점');
+    assert.equal(stored.detailReads[0].address, '경기 예시시 예시구 예시로 19-2 1층');
     assert.equal(stored.detailReads[0].nameEvidence, 'detail-dom');
     assert.equal(stored.detailReads[0].complete, false);
     assert.equal(stored.captures.length, 1);

@@ -2,6 +2,9 @@
 // It matches descendants and direct children independently of the extraction code.
 export function dom({ tag = 'div', cls = '', text = '', attrs = {}, hidden = false, children = [] } = {}) {
   const node = { tagName: tag.toUpperCase(), cls, attrs, hidden, children,
+    get childNodes() { return [...(text ? [{ nodeType: 3, textContent: text }] : []), ...children]; },
+    get classList() { return cls.split(/\s+/).filter(Boolean); },
+    getAttribute(name) { return name === 'class' ? cls : attrs[name] ?? null; },
     get textContent() { return text + children.map(c => c.textContent).join(''); },
     getClientRects() { for (let p = node; p; p = p.parentElement) if (p.hidden) return []; return [{}]; },
     querySelectorAll(selector) {
@@ -9,7 +12,9 @@ export function dom({ tag = 'div', cls = '', text = '', attrs = {}, hidden = fal
       const matches = (el, token) => {
         const role = token.match(/\[role="([^"]+)"\]/)?.[1];
         if (role && el.attrs.role !== role) return false;
-        const bare = token.replace(/\[role="[^"]+"\]/, '');
+        const classPrefix = token.match(/\[class\^="([^"]+)"\]/)?.[1];
+        if (classPrefix && !el.cls.startsWith(classPrefix)) return false;
+        const bare = token.replace(/\[role="[^"]+"\]/, '').replace(/\[class\^="[^"]+"\]/, '');
         const tagMatch = bare.match(/^[a-z][a-z0-9]*/i)?.[0];
         if (tagMatch && el.tagName !== tagMatch.toUpperCase()) return false;
         return [...bare.matchAll(/\.([a-z0-9_-]+)/gi)].every(m => el.cls.split(/\s+/).includes(m[1]));

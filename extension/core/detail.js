@@ -36,7 +36,9 @@ export function buildNaverDetailSample({ pageUrl, pageTitle = '', placeName = ''
 
 // Serialized by executeScript; never inspect React, image URLs, or page storage.
 export function inspectNaverDetailUrl() {
-  if (!['map.naver.com', 'pcmap.place.naver.com', 'm.place.naver.com'].includes(location.hostname)) return null;
+  if (location.hostname === 'pages.map.naver.com' && /^\/airport\/ends\/pc\/home\/[1-9]\d*\/?$/.test(location.pathname))
+    return location.origin + location.pathname;
+  if (!['map.naver.com', 'pcmap.place.naver.com', 'm.place.naver.com', 'pt.map.naver.com'].includes(location.hostname)) return null;
   return location.origin + location.pathname;
 }
 
@@ -69,16 +71,73 @@ export function attachNaverDetailFields(sample, frames) {
 // Self-contained injection. Selectors are from the user's 2026-10-06 detail diagnostic.
 // Read only the title field and the explicitly labeled address row; no full-page text.
 export function inspectNaverDetailFields() {
-  if (location.hostname !== 'pcmap.place.naver.com') return null;
+  const transit = location.hostname === 'pt.map.naver.com';
+  const airport = location.hostname === 'pages.map.naver.com';
+  if (!transit && !airport && location.hostname !== 'pcmap.place.naver.com') return null;
   const sourceUrl = location.origin + location.pathname;
-  if (!/^\/(?:place|restaurant|cafe|pub|attraction)\/[1-9]\d*\/home\/?$/.test(location.pathname)) return null;
+  // The explicit place ID and the scoped detail DOM prove identity; the venue
+  // type can vary (observed: theater, school). Do not reject legitimate types.
+  const route = airport ? /^\/airport\/ends\/pc\/home\/[1-9]\d*\/?$/ :
+    transit ? /^\/end-[a-z][a-zA-Z0-9_-]{0,59}\/ends\/pc\/[1-9]\d*\/home\/?$/ :
+    /^\/[a-z][a-zA-Z0-9_-]{0,59}\/[1-9]\d*\/home\/?$/;
+  if (!route.test(location.pathname)) return null;
   const fail = issue => ({ sourceUrl, issue });
   const text = node => String(node?.textContent || '').replace(/\s+/g, ' ').trim();
   const rendered = node => node.getClientRects().length > 0;
+  // Observed Jeju airport home: a separate pages.map app, with the name in
+  // its basic-information title and the address in the explicitly labeled row.
+  if (airport) {
+    const roots = Array.from(document.querySelectorAll('div[class^="_home_content_wrap_"]')).filter(rendered);
+    if (roots.length !== 1) return fail('공항 상세 화면 영역이 없거나 여러 개입니다.');
+    const root = roots[0];
+    const titles = Array.from(root.querySelectorAll('div[class^="_place_info_title_"]')).filter(rendered);
+    if (titles.length !== 1 || Array.from(titles[0].querySelectorAll('h2')).filter(node => text(node) === '기본정보').length !== 1)
+      return fail('공항 기본정보 제목을 확인하지 못했습니다.');
+    const names = Array.from(titles[0].querySelectorAll('button[role="link"] > strong[class^="_place_name_"]')).filter(rendered);
+    if (names.length !== 1 || !text(names[0])) return fail('확인된 공항 이름 필드를 읽지 못했습니다.');
+    const rows = Array.from(root.querySelectorAll('li[class^="_place_top_info_item_"]')).filter(rendered);
+    const addressRows = rows.filter(row => {
+      const labels = Array.from(row.querySelectorAll('span[class^="_blind_"]'));
+      return labels.length === 1 && text(labels[0]) === '주소';
+    });
+    if (addressRows.length !== 1) return fail('공항 주소로 표시된 정보 행을 확인하지 못했습니다.');
+    const addresses = Array.from(addressRows[0].querySelectorAll('a[role="button"][class^="_btn_address_"] > span'))
+      .filter(node => !node.getAttribute('class') && rendered(node));
+    if (addresses.length !== 1 || !text(addresses[0])) return fail('확인된 공항 주소 필드를 읽지 못했습니다.');
+    const name = text(names[0]), address = text(addresses[0]);
+    if (name.length > 180 || address.length > 400) return fail('공항 이름·주소 길이가 예상 범위를 벗어났습니다.');
+    if (sourceUrl !== location.origin + location.pathname) return fail('읽는 동안 공항 상세 URL이 바뀌었습니다.');
+    return { sourceUrl, name, address };
+  }
+  // 2026-10-08 observed train/bus DOM: scoped header and labeled address row.
+  // CSS module prefixes avoid coupling to the build-specific hash suffix.
+  if (transit) {
+    const roots = Array.from(document.querySelectorAll('[class^="_end_wrap_"]')).filter(rendered);
+    if (roots.length !== 1) return fail('역 상세 화면 영역이 없거나 여러 개입니다.');
+    const root = roots[0];
+    const names = Array.from(root.querySelectorAll('header[class^="_end_header_area_"] > h1[class^="_end_header_title_"]')).filter(rendered);
+    if (names.length !== 1 || !text(names[0])) return fail('확인된 역 이름 필드를 읽지 못했습니다.');
+    const rows = Array.from(root.querySelectorAll('li[class^="_place_top_info_item_"]')).filter(rendered);
+    const addressRows = rows.filter(row => {
+      const labels = Array.from(row.querySelectorAll('span[class^="_blind_"]'));
+      return labels.length === 1 && text(labels[0]) === '주소';
+    });
+    if (addressRows.length !== 1) return fail('역 주소로 표시된 정보 행을 확인하지 못했습니다.');
+    const addresses = Array.from(addressRows[0].querySelectorAll('a[role="button"] > span[class^="_info_address_text_"]')).filter(rendered);
+    if (addresses.length !== 1 || !text(addresses[0])) return fail('확인된 역 주소 필드를 읽지 못했습니다.');
+    const name = text(names[0]), address = text(addresses[0]);
+    if (name.length > 180 || address.length > 400) return fail('역 이름·주소 길이가 예상 범위를 벗어났습니다.');
+    if (sourceUrl !== location.origin + location.pathname) return fail('읽는 동안 역 상세 URL이 바뀌었습니다.');
+    return { sourceUrl, name, address };
+  }
   const roots = Array.from(document.querySelectorAll('.place_pcmap_detail')).filter(rendered);
   if (roots.length !== 1) return fail('상세 화면 영역이 없거나 여러 개입니다.');
   const root = roots[0];
-  const names = Array.from(root.querySelectorAll('[role="main"] .place_section .V4UO6 > span.IY7ZX')).filter(rendered);
+  // Both hierarchies were observed in real detail pages: 2026-10-06 and
+  // 2026-10-19. Keep their section scope and reject simultaneous matches.
+  const names = ['[role="main"] .place_section .V4UO6 > span.IY7ZX',
+    '[role="main"] .place_section .WmLT9 > span.PbnXW']
+    .flatMap(selector => Array.from(root.querySelectorAll(selector))).filter(rendered);
   if (names.length !== 1 || !text(names[0])) return fail('확인된 장소 이름 필드를 읽지 못했습니다.');
   const name = text(names[0]);
   const headings = Array.from(root.querySelectorAll('header[role="banner"] h1.bh9OH')).filter(rendered);

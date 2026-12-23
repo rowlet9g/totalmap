@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Totalmap · 네이버 자동 수집</title><link rel="stylesheet" href="style.css"></head>
+<body class="collector"><main>
+<header><div class="brand"><span class="logo">T</span> Totalmap</div><span class="tag">네이버 목록 자동 수집 · 시험 버전</span></header>
+<section class="hero"><p class="eyebrow">목록 하나, 시작 한 번</p><h1>장소를 자동으로<br>차례대로 읽습니다.</h1><p>카드를 열고 이름·주소를 읽은 뒤 다음 카드로 이동합니다. 목록 스크롤과 추가 로딩도 자동으로 진행합니다. 직접 스크롤할 필요가 없습니다.</p></section>
+<div class="notice"><strong>네이버 지도 탭과 이 수집 화면을 열어 두세요.</strong><span>수집 중 지도 목록·필터·정렬을 바꾸지 마세요. 추가 장소를 불러올 때 지도 탭으로 전환될 수 있습니다. 팝업은 닫아도 됩니다. 창을 닫거나 PC가 절전 상태가 되면 중단될 수 있으며 저장된 기록은 이어하기에서 사용합니다. 다른 지도에 저장·동기화하는 기능은 아직 없습니다.</span></div>
+<section class="panel"><h2 id="list-name">목록 확인 중</h2><p id="progress" role="status" aria-live="polite">수집 준비 중</p><progress id="meter" max="1" value="0"></progress><p id="current"></p><p id="status" role="status" aria-live="polite"></p>
+<div class="actions"><button id="pause">일시정지</button><button id="resume">이어서 수집</button><button id="all" class="primary">이 목록 전체 수집</button><button id="export">결과 JSON 내보내기</button><button id="dashboard">관리 화면</button></div></section>
+<section id="pending-section" hidden><h2>확인하지 못한 카드</h2><p>문제 카드가 있어도 나머지 장소는 계속 읽습니다. 상세 읽기 실패는 목록 끝에서 한 번 더 자동 재시도합니다. 이름을 읽지 못했거나 구분할 수 없는 카드는 임의로 선택하지 않습니다. 카드 위치는 관측 당시의 참고 정보이며 장소 ID가 아닙니다. 아래에는 최근 보류 기록 20건을 표시하며 전체 기록은 JSON에 포함됩니다.</p><div id="pending"></div></section>
+<section><h2>읽은 장소</h2><p>실제 상세 URL의 ID와 상세 화면의 이름·주소를 기록합니다. 목록 전체 조회와 로그인 계정 검증, 국가 판별은 별개의 검증 단계입니다.</p><div id="records"></div></section>
+</main><script type="module" src="collector.js"></script></body></html>

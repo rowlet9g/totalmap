@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><title>Totalmap</title><link rel="stylesheet" href="style.css"></head>
-<body class="popup"><div class="brand"><span class="logo">T</span> Totalmap <span class="tag">진단용 · 동기화 미구현</span></div>
-<h1>현재 지도 화면 진단</h1><p>이 버전은 다른 지도에 장소를 저장하거나 동기화할 수 없습니다. 목록을 열고 진단을 실행하면 개발에 필요한 장소 링크와 화면 구조만 이 확장에 기록합니다. 개발 도구에 전달할 수 없으면 진단 JSON 파일을 내려받습니다. JSON은 저장·동기화 완료 결과가 아닙니다.</p>
+<body class="popup"><div class="brand"><span class="logo">T</span> Totalmap <span class="tag">자동 수집 시험 · 동기화 미구현</span></div>
+<h1>네이버 목록 자동 수집</h1><p>목록의 전체 탭에서 시작하면 장소 카드를 차례로 열어 이름·주소를 자동으로 읽습니다. 목록 추가 로딩과 중단 후 이어하기를 지원하는 시험 버전입니다. 다른 지도에 장소를 저장하는 기능은 아직 없습니다.</p>
 <label for="category">이 화면의 분류</label><select id="category"><option value="">목록 선택 화면 / 미지정</option><option value="landmark">내 장소 · 기본 그룹 · landmark</option><option value="cuisine">cuisine</option><option value="cafeteria">cafeteria</option><option value="bar">bar</option></select>
 <button id="connect-naver">네이버 저장 패널 연결 (최초 1회)</button>
-<p>네이버 장소 카드 한 개를 연 뒤 상세 URL의 장소 ID를 읽을 수 있습니다. 이름·주소·목록 소속 확인은 아직 별도 검증이 필요합니다.</p>
+<button id="connect-agent">로컬 추출 연결 · 네이버 / 카카오</button>
+<label for="collection-limit">자동 수집 범위</label><select id="collection-limit"><option value="5">처음 5개 · 자동 순회 시험</option><option value="all">현재 목록 전체</option></select>
+<button id="collect-list" class="primary">네이버 목록 자동 수집 시작</button><button id="resume-list">이 목록의 이전 수집 이어하기</button>
+<details><summary>개별 장소 검사 · 화면 진단</summary><p>아래 버튼은 개발 검증용입니다. 전체 수집 때 장소를 하나씩 눌러 사용할 필요가 없습니다.</p>
 <label for="detail-name">장소 이름 (선택 · 비우면 상세 탭 제목 사용)</label><input id="detail-name" type="text" maxlength="180" placeholder="예: 스팀하우스 인덕원점">
 <button id="read-detail">네이버 상세 URL의 ID 읽기</button>
 <button id="read-place" class="primary">네이버 장소 이름·주소 읽기</button>
-<button id="capture" class="primary">화면 진단 실행 (저장·동기화 아님)</button><button id="dashboard">관리 화면 열기</button>
+<button id="capture">화면 진단 실행 (저장·동기화 아님)</button></details><button id="dashboard">관리 화면 열기</button>
 <p id="status" role="status" aria-live="polite"></p><script type="module" src="popup.js"></script></body></html>

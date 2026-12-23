@@ -5,8 +5,20 @@ export function parsePlaceLink(href) {
   if (!['https:', 'http:'].includes(url.protocol)) return null;
   const host = url.hostname.toLowerCase();
   let match;
+  if (host === 'pages.map.naver.com' &&
+      (match = url.pathname.match(/^\/airport\/ends\/pc\/home\/([1-9]\d*)\/?$/)))
+    return { provider: 'naver', id: match[1], url: `https://map.naver.com/p/entry/place/${match[1]}` };
+  // Train and bus frames use /end-<type>/ends/pc/<explicit ID>/home.
+  if (host === 'pt.map.naver.com' &&
+      (match = url.pathname.match(/^\/end-[a-z][a-zA-Z0-9_-]{0,59}\/ends\/pc\/([1-9]\d*)\/home\/?$/)))
+    return { provider: 'naver', id: match[1], url: `https://map.naver.com/p/entry/place/${match[1]}` };
+  // Observed theater/school homes share /<venue type>/<explicit ID>/home.
+  // The venue type is not an identity. Future types need no invented ID or list.
+  if (host === 'pcmap.place.naver.com' &&
+      (match = url.pathname.match(/^\/[a-z][a-zA-Z0-9_-]{0,59}\/([1-9]\d*)\/home\/?$/)))
+    return { provider: 'naver', id: match[1], url: `https://map.naver.com/p/entry/place/${match[1]}` };
   if ((host === 'map.naver.com' || host === 'pcmap.place.naver.com' || host === 'm.place.naver.com') &&
-      (match = url.pathname.match(/\/(?:place|restaurant|cafe|pub|attraction)\/(\d+)(?:\/|$)/)))
+      (match = url.pathname.match(/\/(?:place|restaurant|cafe|pub|attraction|theater)\/(\d+)(?:\/|$)/)))
     return { provider: 'naver', id: match[1], url: `https://map.naver.com/p/entry/place/${match[1]}` };
   if (host === 'place.map.kakao.com' && (match = url.pathname.match(/^\/(\d+)\/?$/)))
     return { provider: 'kakao', id: match[1], url: `https://place.map.kakao.com/${match[1]}` };
