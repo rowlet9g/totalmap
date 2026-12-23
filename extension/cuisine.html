@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Totalmap · cuisine 대조</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><div class="brand"><span class="logo">T</span>Totalmap</div><span class="tag">읽기 전용 · 최대 5건</span></header>
+<section class="hero"><div class="eyebrow">네이버지도 → 카카오맵</div><h1>cuisine 대조</h1>
+<p>네이버 검증본의 처음 5곳을 카카오 목록의 현재 페이지와 대조합니다. 메모를 가져오거나 저장 목록을 수정하지 않습니다.</p></section>
+<section class="panel"><h2 id="state" role="status">네이버 기록 확인 중</h2>
+<p id="source"></p>
+<div class="actions">
+<button id="retry" class="primary" disabled>다시 대조</button>
+<label class="file-label">네이버 cuisine 검증본 선택<input id="file" type="file" accept=".json"></label>
+</div>
+<p>파일을 선택하면 처음 5건만 확장에 보관하여 다음 대조에 사용합니다. <button id="reset">선택 해제 · 확장 수집본 사용</button></p>
+<p><label><input id="startup" type="checkbox"> Whale 시작 시 대조 화면과 전용 카카오 탭을 자동으로 열기</label></p>
+</section>
+<section id="results"></section>
+<footer>일치 표시는 두 기록의 이름·주소와 카카오 장소 ID를 확인했다는 뜻입니다. 미발견은 미저장 판정이 아닙니다.</footer>
+</main><script type="module" src="cuisine.js"></script></body></html>

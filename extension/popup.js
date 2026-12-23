@@ -5,7 +5,14 @@ import { LABELS } from './core/config.js';
 import { buildNaverDetailSample, inspectNaverDetailUrl, attachNaverDetailFields, inspectNaverDetailFields } from './core/detail.js';
 import { inspectNaverSavedList } from './core/naver-list.js';
 import { loadCollections } from './collection-storage.js';
+import { openCuisinePreview } from './core/preview-tab.js';
 const status = document.querySelector('#status');
+document.querySelector('#cuisine-preview')?.addEventListener('click', async () => {
+  try {
+    if (!await chrome.permissions.request({ origins: ['https://map.kakao.com/*'] })) throw Error('카카오맵 접근 권한이 필요합니다.');
+    await openCuisinePreview(chrome);
+  } catch (error) { status.textContent = error.message; }
+});
 document.querySelector('#connect-agent').addEventListener('click', async event => {
   event.target.disabled = true;
   try {

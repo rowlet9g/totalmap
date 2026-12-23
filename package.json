@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "preview:cuisine": "node scripts/cuisine-preview.mjs",
     "start": "node scripts/preview.mjs",
     "check": "node scripts/check.mjs"
   },

@@ -1,4 +1,5 @@
 import { handleMapDelay } from './core/worker-delay.js';
+import { openCuisinePreview } from './core/preview-tab.js';
 
 // Resume only a connection explicitly enabled by the user. No general browser
 // discovery, external messaging, account writes or arbitrary code execution.
@@ -22,7 +23,15 @@ export async function restoreAgent(api) {
       windowId: tab.windowId, active: !transitAccess || previous.some(value => value.active) });
   } catch { /* Closed source tabs require an explicit reconnect, never guessed tab IDs. */ }
 }
+export async function startCuisinePreview(api) {
+  const key = 'cuisine-preview-on-start';
+  if ((await api.storage.local.get(key))[key] !== true ||
+      !await api.permissions.contains({ origins: ['https://map.kakao.com/*'] })) return;
+  await openCuisinePreview(api, false);
+}
+
 if (globalThis.chrome) {
+  chrome.runtime.onStartup?.addListener(() => void startCuisinePreview(chrome));
   chrome.runtime.onInstalled.addListener(details => { if (details.reason === 'update') void restoreAgent(chrome); });
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => handleMapDelay(message, sender, sendResponse, chrome));
 }
