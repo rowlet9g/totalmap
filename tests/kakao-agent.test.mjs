@@ -13,6 +13,18 @@ test('Kakao action guards are validated before dispatch, and account writes are 
   assert.equal(validateAgentCommand({ id: 'peek', action: 'kakao-list', operation: 'peek' }).operation, 'peek');
 });
 
+test('Kakao bridge waits for the new tab to commit and never attaches to a pending URL', async () => {
+  const tab = { url: '', pendingUrl: 'https://map.kakao.com/', status: 'loading' };
+  const api = { tabs: { get: async () => tab }, runtime: { getManifest: () => ({ version: '0.2.1' }) } };
+  let waits = 0;
+  const options = { provider: 'kakao', wait: async () => { waits++; tab.url = tab.pendingUrl; },
+    request: async () => { assert.equal(tab.url, 'https://map.kakao.com/'); return { session: 'a'.repeat(64) }; } };
+  await connectAgentSession(api, 42, options);
+  tab.url = ''; tab.pendingUrl = 'https://example.org/';
+  await assert.rejects(connectAgentSession(api, 42, options), /다른 사이트/);
+  assert.equal(waits, 1);
+});
+
 test('Kakao bridge binds only the explicitly selected provider and tab', async () => {
   let url = 'https://map.kakao.com/'; const attaches = [];
   const api = { tabs: { get: async id => { assert.equal(id, 42); return { url }; } },

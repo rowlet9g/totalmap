@@ -4,8 +4,9 @@ let stopped = false, session, activeCommand = null;
 const config = (await chrome.storage.local.get('totalmap-agent-connection'))['totalmap-agent-connection'];
 const tabId = Number(new URLSearchParams(location.search).get('tab') ?? config?.tabId);
 const provider = config?.provider ?? 'naver';
-$('#title').textContent = provider === 'kakao' ? '카카오 목록 읽기 연결' : '네이버 목록 추출 연결';
-$('#description').textContent = provider === 'kakao' ?
+if (config?.trial) document.title = 'Totalmap · 카카오 1건 저장·복구 시험';
+$('#title').textContent = config?.trial ? '카카오 1건 저장·복구 시험' : provider === 'kakao' ? '카카오 목록 읽기 연결' : '네이버 목록 추출 연결';
+$('#description').textContent = config?.trial ? '시험 전용 탭에서 미저장 장소 한 곳만 cuisine에 추가하고 다시 해제합니다. 작업 중 지도 탭과 연결 화면을 유지하세요.' : provider === 'kakao' ?
   '현재 카카오 저장 목록의 이름·주소, 페이지 전환과 장소 상세 연결을 확인합니다. 전체 추출·검증은 아직 개발 중입니다. 지도 저장·삭제·메모 변경은 수행하지 않습니다.' :
   '연결된 네이버 지도 탭에서 목록 탐색, 장소명순 설정, 전체 수집과 검증을 실행합니다. 지도 저장·삭제·메모 변경은 수행하지 않습니다.';
 $('#connect-transit').hidden = provider !== 'naver';
@@ -47,7 +48,8 @@ try {
     if (!attached) { $('#state').textContent = '연결 중지됨'; return; }
     ({ session } = attached);
     $('#state').textContent = '로컬 작업기에 연결됨';
-    $('#status').textContent = '목록 탐색·수집·검증 명령을 기다립니다.';
+    $('#status').textContent = config.trial ? '카카오 1건 시험 대기 · 아직 새 작업을 시작하지 않았습니다.' :
+      '목록 탐색·수집·검증 명령을 기다립니다.';
     while (!stopped) {
       const { command } = await waitForAgentCommand({ request: () => request('/next'), shouldStop: () => stopped,
         wait: milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
@@ -58,13 +60,25 @@ try {
       $('#status').textContent = `작업 중: ${command.action}`;
       await request('/report', { commandId: command.id, type: 'started' });
       try {
+        if (config.trial && !['kakao-trial', 'reload'].includes(command.action)) throw Error('시험 전용 연결입니다.');
+        if (!config.trial && command.action === 'kakao-trial') throw Error('시험 전용 연결을 사용하세요.');
         const result = await executeAgentCommand(command, chrome, tabId, async data => {
           $('#progress').textContent = `${data.list?.name ?? '목록 확인'} · ${data.count ?? 0}/${data.list?.expectedCount ?? '?'}개 · ${data.status ?? ''}`;
           await request('/report', { commandId: command.id, ...data });
         }, () => stopped);
         await request('/report', { commandId: command.id, type: 'completed', result }, 60000);
-        $('#status').textContent = `작업 완료: ${command.action}`;
+        $('#status').textContent = config.trial && result.phase ?
+          '카카오 1건 시험 · ' + ({ ready: '준비', opened: '즐겨찾기 화면 열기 요청', selected: '그룹 선택 요청',
+            'save-pending': '저장 결과 확인 필요', saved: '저장 재확인 완료', 'remove-pending': '해제 결과 확인 필요',
+            restored: '해제 재확인 완료' }[result.phase] ?? result.phase) :
+          `작업 완료: ${command.action}`;
         if (result?.reload) { chrome.runtime.reload(); return; }
+        if (config.trial && result.phase === 'restored') {
+          const key = 'totalmap-agent-connection';
+          const latest = (await chrome.storage.local.get(key))[key];
+          if (latest?.trial === config.trial) await chrome.storage.local.set({ [key]: { ...latest, enabled: false } });
+          stopped = true;
+        }
       } catch (error) {
         await request('/report', { commandId: command.id, type: 'failed', error: error.message, jobId: error.jobId ?? null });
         $('#status').textContent = `추출 중단: ${error.message} · 원인 수정/재시작 명령을 기다립니다.`;

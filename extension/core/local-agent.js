@@ -8,12 +8,14 @@ import { inspectNaverDetailUrl, inspectNaverDetailFields } from './detail.js';
 import { inspectPage } from '../capture.js';
 import { captureBoundMapTab } from './tab-screenshot.js';
 import { validateKakaoCommand, executeKakaoCommand } from './kakao-agent.js';
+import { validateTrial, runTrial } from './kakao-trial.js';
 
 export const AGENT_URL = 'http://127.0.0.1:47833';
-export const AGENT_ACTIONS = ['status', 'diagnostics', 'navigation', 'panel', 'collect', 'verify', 'export', 'reload', 'kakao-list', 'kakao-diagnostics'];
+export const AGENT_ACTIONS = ['status', 'diagnostics', 'navigation', 'panel', 'collect', 'verify', 'export', 'reload', 'kakao-list', 'kakao-diagnostics', 'kakao-trial'];
 export function validateAgentCommand(command) {
   if (!command || !/^[a-zA-Z0-9_-]{1,80}$/.test(command.id || '') || !AGENT_ACTIONS.includes(command.action)) throw Error('허용되지 않은 로컬 명령입니다.');
-  if (command.action.startsWith('kakao-')) validateKakaoCommand(command);
+  if (command.action === 'kakao-trial') validateTrial(command);
+  else if (command.action.startsWith('kakao-')) validateKakaoCommand(command);
   if (command.action === 'navigation' && !['peek', 'sort-open', 'sort-select', 'sort-latest', 'all-lists', 'select-folder', 'dismiss-unavailable', 'separate-window'].includes(command.operation)) throw Error('허용되지 않은 목록 탐색입니다.');
   if (command.action === 'navigation' && command.operation === 'select-folder' && !Object.values(LIST_NAMES.naver).includes(command.name)) throw Error('허용되지 않은 목록입니다.');
   if (command.action === 'panel' && !['peek', 'rewind', 'advance', 'load-more', 'bottom'].includes(command.operation)) throw Error('허용되지 않은 목록 조회입니다.');
@@ -54,10 +56,17 @@ export async function connectAgentSession(api, tabId, { request, wait, provider 
     typeof request !== 'function' || typeof wait !== 'function') throw Error('로컬 연결 설정이 올바르지 않습니다.');
   if (!['naver', 'kakao'].includes(provider)) throw Error('지원하지 않는 지도 연결입니다.');
   const sourceHost = provider === 'kakao' ? 'map.kakao.com' : 'map.naver.com';
+  let initialLoads = 0;
   const attached = await waitForAgentCommand({ wait, onWaiting, shouldStop, request: async () => {
     let tab;
     try { tab = await api.tabs.get(tabId); }
     catch (error) { throw Error('연결할 지도 탭을 찾지 못했습니다. 지도 탭의 팝업에서 다시 연결하세요.', { cause: error }); }
+    // A newly created background tab can have only a pending URL at first.
+    // Wait for its committed origin before attaching, never trust pendingUrl alone.
+    if (provider === 'kakao' && (!tab?.url || tab.url === 'about:blank') &&
+        (tab?.status === 'loading' || tab?.pendingUrl === 'https://map.kakao.com/') &&
+        (!tab.pendingUrl || tab.pendingUrl === 'https://map.kakao.com/') && initialLoads++ < 8)
+      throw new DOMException('카카오맵 탭을 여는 중입니다.', 'TimeoutError');
     let origin = null;
     try { origin = new URL(tab?.url).origin; } catch { /* A malformed source is not a transport retry. */ }
     if (![`https://${sourceHost}`, `http://${sourceHost}`].includes(origin))
@@ -72,6 +81,7 @@ export async function connectAgentSession(api, tabId, { request, wait, provider 
 export async function executeAgentCommand(command, api, tabId, report = async () => {}, shouldPause = () => false) {
   validateAgentCommand(command);
   if (command.action === 'reload' && command.scope !== 'map') return { reload: true };
+  if (command.action === 'kakao-trial') return runTrial(command, api, tabId, shouldPause);
   if (command.action.startsWith('kakao-')) return executeKakaoCommand(command, api, tabId);
   const tab = await api.tabs.get(tabId);
   if (!tab?.url || new URL(tab.url).hostname !== 'map.naver.com') throw Error('연결된 네이버 지도 탭이 없거나 다른 사이트입니다.');

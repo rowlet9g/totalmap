@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Totalmap · 지도 목록 연결",
-  "version": "0.2.0",
-  "description": "지도 페이지의 장소 링크를 로컬로 수집하고 동기화 계획을 검토합니다. 이 버전은 지도 저장을 변경하지 않습니다.",
+  "version": "0.2.1",
+  "description": "지도 목록을 대조합니다. 별도로 실행한 카카오 1건 시험에서만 cuisine 저장 및 원상 복구를 검증합니다.",
   "permissions": ["activeTab", "scripting", "storage"],
   "optional_host_permissions": ["https://map.naver.com/*", "https://pages.map.naver.com/*", "https://pcmap.place.naver.com/*", "https://pt.map.naver.com/*", "https://map.kakao.com/*", "http://127.0.0.1/*"],
   "background": { "service_worker": "background.js", "type": "module" },
