@@ -87,6 +87,8 @@ export async function createAgentServer(directory = fileURLToPath(new URL('../da
         if (!Number.isInteger(body?.tabId) || body.tabId < 0) throw Error('Invalid tab');
         connection ??= { origin, session: randomBytes(32).toString('hex') };
         connection.tabId = body.tabId; connection.version = body.version; lastSeenAt = timestamp();
+        if (body.provider === 'kakao' && /^[a-f0-9-]{36}$/.test(body.sync)) connection.sync = body.sync;
+        else delete connection.sync;
         await atomic(path.join(base, 'connection.json'), connection);
         await atomic(path.join(base, 'health.json'), health());
         send(200, { session: connection.session }); return;

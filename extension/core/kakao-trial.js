@@ -108,11 +108,17 @@ export async function runTrial(command, api, tabId, stopped = () => false) {
 export function inspectTrial(trial, action) {
   const all = (selector, root = document) => Array.from(root.querySelectorAll(selector)).filter(el => el.getClientRects().length);
   const text = el => (el?.textContent || '').trim().replace(/\s+/g, ' ');
+  // The pilot can accept a previously corroborated Kakao detail spelling.
+  // Never strip a floor or unit from the browser card.
+  const addressKey = s => s.normalize('NFC').trim().toLowerCase().replace(/\s*\([가-힣]{2,}\d*(?:동|읍|면|리)\)$/, '')
+    .replace(/\s*,\s*/g, ',').replace(/(^|[ ,])b(\d+)층(?=[ ,]|$)/g, '$1지하$2층');
+  const expected = trial.addresses?.map(addressKey);
   if (location.origin !== 'https://map.kakao.com' || new URL(location.href).searchParams.get('q') !== trial.name)
     return { error: '장소 검색 주소 불일치' };
   const cards = all('.placelist .PlaceItem').filter(card => {
     const links = all('a.numberofscore', card);
-    return text(all('a.link_name', card)[0]) === trial.name && text(all('.addr p', card)[0]) === trial.address &&
+    const addr = text(all('.addr p', card)[0]);
+    return text(all('a.link_name', card)[0]) === trial.name && (expected ? expected.includes(addressKey(addr)) : addr === trial.address) &&
       links.length === 1 && links[0].href.split('#')[0] === 'https://place.map.kakao.com/' + trial.placeId;
   });
   const loggedIn = document.body.classList.contains('LOGIN') && !all('.tit_login a').some(a => text(a) === '로그인');
@@ -172,6 +178,25 @@ export function inspectTrial(trial, action) {
   }
   const single = loggedIn && info.count === '1' && info.button === 'fav ACTIVE' &&
     info.label === '즐겨찾기1' && nums.length === 1 && info.icon.includes('ico_fav');
+  if (action === 'picker-open') {
+    if (layers.length || !(single || empty)) return { error: '저장 표시를 확인할 수 없습니다.' };
+    button.click();
+    return { ...info, clicked: action };
+  }
+  if (action === 'picker-read') {
+    if (!uniquePrivate || heading !== '그룹 선택' || all('.inner_favorite_layer', layer).length !== 1)
+      return { error: '비공개 cuisine 그룹 선택창 확인 실패 ' + JSON.stringify({
+        layers: layers.length, panels: layer && all('.inner_favorite_layer', layer).length,
+        groupHeading: heading === '그룹 선택', cuisine: cuisine.length, private: uniquePrivate,
+        saved: savedRows.length, empty, single, visible: document.visibilityState,
+        dialogs: all('div').filter(el => /layer|popup|dialog|confirm/i.test(el.className)).map(el => el.className).slice(-10)
+      }) };
+    const count = text(all('.info_refer .num', cuisine[0])[0]).replaceAll(',', '');
+    if (!/^\d+$/.test(count)) return { error: '그룹 개수 확인 실패' };
+    const present = single && savedRows.length === 1 && savedRows[0] === cuisine[0].parentElement;
+    const absent = empty && !savedRows.length && !cuisine[0].parentElement.className;
+    return { ...info, membership: present ? 'present' : absent ? 'absent' : 'uncertain', total: Number(count) };
+  }
   const verifying = trial.phase === 'save-pending';
   if (!layers.length && (verifying ? single : empty) &&
       ['check-verify', 'check-restore', 'show-membership'].includes(action)) {

@@ -7,22 +7,26 @@ import { inspectNaverSavedList } from './core/naver-list.js';
 import { loadCollections } from './collection-storage.js';
 import { openCuisinePreview } from './core/preview-tab.js';
 const status = document.querySelector('#status');
-document.querySelector('#kakao-trial')?.addEventListener('click', async event => {
+async function startKakaoSession(event, sync) {
   event.target.disabled = true;
   try {
     if (!await chrome.permissions.request({ origins: ['https://map.kakao.com/*', 'http://127.0.0.1/*'] }))
       throw Error('카카오맵과 로컬 작업기 연결 권한이 필요합니다.');
     const key = 'kakao-cuisine-trial';
-    const prior = (await chrome.storage.local.get(key))[key];
+    const previous = await chrome.storage.local.get([key, 'cuisine-sync-run']);
+    const prior = previous[key];
     if (prior && !['ready', 'restored'].includes(prior.phase)) throw Error('이전 시험 상태부터 확인하세요. 새 저장은 차단됩니다.');
+    if (previous['cuisine-sync-run']?.pending) throw Error('이전 저장 결과 확인이 필요합니다. 새 저장은 차단됩니다.');
     const tab = await chrome.tabs.create({ url: 'https://map.kakao.com/', active: false });
     const trial = { tabId: tab.id, phase: 'ready', run: crypto.randomUUID(), startedAt: Date.now() };
-    await chrome.storage.local.set({ [key]: trial,
-      'totalmap-agent-connection': { enabled: true, tabId: tab.id, provider: 'kakao', trial: trial.run } });
+    await chrome.storage.local.set({ [sync ? 'cuisine-sync-run' : key]: trial,
+      'totalmap-agent-connection': { enabled: true, tabId: tab.id, provider: 'kakao', [sync ? 'sync' : 'trial']: trial.run } });
     await chrome.tabs.create({ url: chrome.runtime.getURL('agent.html?tab=' + tab.id), active: true });
   } catch (error) { status.textContent = error.message; }
   finally { event.target.disabled = false; }
-});
+}
+document.querySelector('#kakao-trial')?.addEventListener('click', e => startKakaoSession(e, false));
+document.querySelector('#cuisine-sync')?.addEventListener('click', e => startKakaoSession(e, true));
 document.querySelector('#cuisine-preview')?.addEventListener('click', async () => {
   try {
     if (!await chrome.permissions.request({ origins: ['https://map.kakao.com/*'] })) throw Error('카카오맵 접근 권한이 필요합니다.');

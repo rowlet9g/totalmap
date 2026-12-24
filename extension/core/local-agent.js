@@ -9,12 +9,14 @@ import { inspectPage } from '../capture.js';
 import { captureBoundMapTab } from './tab-screenshot.js';
 import { validateKakaoCommand, executeKakaoCommand } from './kakao-agent.js';
 import { validateTrial, runTrial } from './kakao-trial.js';
+import { validateCuisineSync, runCuisineSync } from './cuisine-sync.js';
 
 export const AGENT_URL = 'http://127.0.0.1:47833';
-export const AGENT_ACTIONS = ['status', 'diagnostics', 'navigation', 'panel', 'collect', 'verify', 'export', 'reload', 'kakao-list', 'kakao-diagnostics', 'kakao-trial'];
+export const AGENT_ACTIONS = ['status', 'diagnostics', 'navigation', 'panel', 'collect', 'verify', 'export', 'reload', 'kakao-list', 'kakao-diagnostics', 'kakao-trial', 'cuisine-sync'];
 export function validateAgentCommand(command) {
   if (!command || !/^[a-zA-Z0-9_-]{1,80}$/.test(command.id || '') || !AGENT_ACTIONS.includes(command.action)) throw Error('허용되지 않은 로컬 명령입니다.');
   if (command.action === 'kakao-trial') validateTrial(command);
+  else if (command.action === 'cuisine-sync') validateCuisineSync(command);
   else if (command.action.startsWith('kakao-')) validateKakaoCommand(command);
   if (command.action === 'navigation' && !['peek', 'sort-open', 'sort-select', 'sort-latest', 'all-lists', 'select-folder', 'dismiss-unavailable', 'separate-window'].includes(command.operation)) throw Error('허용되지 않은 목록 탐색입니다.');
   if (command.action === 'navigation' && command.operation === 'select-folder' && !Object.values(LIST_NAMES.naver).includes(command.name)) throw Error('허용되지 않은 목록입니다.');
@@ -82,6 +84,7 @@ export async function executeAgentCommand(command, api, tabId, report = async ()
   validateAgentCommand(command);
   if (command.action === 'reload' && command.scope !== 'map') return { reload: true };
   if (command.action === 'kakao-trial') return runTrial(command, api, tabId, shouldPause);
+  if (command.action === 'cuisine-sync') return runCuisineSync(command, api, tabId, report, shouldPause);
   if (command.action.startsWith('kakao-')) return executeKakaoCommand(command, api, tabId);
   const tab = await api.tabs.get(tabId);
   if (!tab?.url || new URL(tab.url).hostname !== 'map.naver.com') throw Error('연결된 네이버 지도 탭이 없거나 다른 사이트입니다.');

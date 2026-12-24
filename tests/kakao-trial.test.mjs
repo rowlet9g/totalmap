@@ -92,6 +92,23 @@ test('Kakao picker selects a private group, submits a blank description and remo
   assert.deepEqual(saved.clicks, ['group']);
   assert.equal(picker().probe('check-restore').groupCount, 100);
 });
+test('batch picker observation never clicks a saved folder or assumes absence in another group', () => {
+  const saved = picker({ state: 'SAVED', total: 101 });
+  const current = saved.probe('picker-read');
+  assert.equal(current.membership, 'present');
+  assert.equal(current.total, 101);
+  assert.ok(saved.probe('choose').error);
+  assert.deepEqual(saved.clicks, []);
+  const empty = picker();
+  assert.equal(empty.probe('picker-read').membership, 'absent');
+  assert.equal(empty.probe('picker-read').total, 100);
+  assert.deepEqual(empty.clicks, []);
+  for (const options of [{ lock: false }, { duplicate: true }, { group: 'bar' }]) {
+    const other = picker({ ...options, state: 'SAVED' });
+    assert.ok(other.probe('picker-read').error);
+    assert.deepEqual(other.clicks, []);
+  }
+});
 test('mismatched group, counts, privacy, nonempty notes or stale badges prevent changes', () => {
   for (const opt of [{ group: 'bar' }, { total: 102 }, { duplicate: true }, { lock: false }]) {
     const saved = picker({ state: 'SAVED', total: 101, ...opt });

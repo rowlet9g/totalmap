@@ -9,6 +9,12 @@ $('#title').textContent = config?.trial ? '카카오 1건 저장·복구 시험'
 $('#description').textContent = config?.trial ? '시험 전용 탭에서 미저장 장소 한 곳만 cuisine에 추가하고 다시 해제합니다. 작업 중 지도 탭과 연결 화면을 유지하세요.' : provider === 'kakao' ?
   '현재 카카오 저장 목록의 이름·주소, 페이지 전환과 장소 상세 연결을 확인합니다. 전체 추출·검증은 아직 개발 중입니다. 지도 저장·삭제·메모 변경은 수행하지 않습니다.' :
   '연결된 네이버 지도 탭에서 목록 탐색, 장소명순 설정, 전체 수집과 검증을 실행합니다. 지도 저장·삭제·메모 변경은 수행하지 않습니다.';
+if (config?.sync) {
+  document.title = 'Totalmap · cuisine 5곳 자동 동기화 시험';
+  $('#title').textContent = 'cuisine 5곳 자동 동기화 시험';
+  $('#description').textContent = '네이버 검증본 → 비공개 카카오 cuisine · 최대 1곳 추가 후 재조회합니다. 저장은 유지하며 기존 장소와 메모는 변경하지 않습니다.';
+  document.querySelector('.notice span').textContent = '시험이 끝날 때까지 전용 지도 탭과 이 화면을 열어 두세요. 다른 창은 사용해도 됩니다.';
+}
 $('#connect-transit').hidden = provider !== 'naver';
 $('#transit-description').hidden = provider !== 'naver';
 $('#connect-transit').addEventListener('click', async event => {
@@ -40,7 +46,7 @@ try {
     if (!lock) throw Error('다른 로컬 연결 화면이 이미 실행 중입니다.');
     const attached = await connectAgentSession(chrome, tabId, {
       provider,
-      request: data => request('/attach', data), shouldStop: () => stopped,
+      request: data => request('/attach', config.sync ? { ...data, sync: config.sync } : data), shouldStop: () => stopped,
       wait: milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
       onWaiting: error => { $('#state').textContent = '서버 초기 연결 대기';
         $('#status').textContent = `${error.message} · 원래 지도 탭을 확인하며 서버가 켜지기를 기다립니다.`; },
@@ -50,6 +56,7 @@ try {
     $('#state').textContent = '로컬 작업기에 연결됨';
     $('#status').textContent = config.trial ? '카카오 1건 시험 대기 · 아직 새 작업을 시작하지 않았습니다.' :
       '목록 탐색·수집·검증 명령을 기다립니다.';
+    if (config.sync) $('#status').textContent = '자동 동기화 시험 대기 · 추가 최대 1건';
     while (!stopped) {
       const { command } = await waitForAgentCommand({ request: () => request('/next'), shouldStop: () => stopped,
         wait: milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
@@ -60,6 +67,8 @@ try {
       $('#status').textContent = `작업 중: ${command.action}`;
       await request('/report', { commandId: command.id, type: 'started' });
       try {
+        if (config.sync && !['cuisine-sync', 'reload'].includes(command.action)) throw Error('동기화 시험 전용 연결입니다.');
+        if (!config.sync && command.action === 'cuisine-sync') throw Error('동기화 시험 연결을 사용하세요.');
         if (config.trial && !['kakao-trial', 'reload'].includes(command.action)) throw Error('시험 전용 연결입니다.');
         if (!config.trial && command.action === 'kakao-trial') throw Error('시험 전용 연결을 사용하세요.');
         const result = await executeAgentCommand(command, chrome, tabId, async data => {
@@ -73,6 +82,16 @@ try {
             restored: '해제 재확인 완료' }[result.phase] ?? result.phase) :
           `작업 완료: ${command.action}`;
         if (result?.reload) { chrome.runtime.reload(); return; }
+        if (config.sync) {
+          const { added, existing, review } = result;
+          $('#status').textContent = `검증 완료 · 추가 ${added} · 기존 ${existing} · 보류 ${review}`;
+          if (result.pass === 2) {
+            const key = 'totalmap-agent-connection';
+            if ((await chrome.storage.local.get(key))[key]?.sync === config.sync)
+              await chrome.storage.local.set({ [key]: { ...config, enabled: false } });
+            stopped = true;
+          }
+        }
         if (config.trial && result.phase === 'restored') {
           const key = 'totalmap-agent-connection';
           const latest = (await chrome.storage.local.get(key))[key];
