@@ -4,7 +4,7 @@ import { parsePlaceLink } from './links.js';
 const text = value => typeof value === 'string' && value.trim().length > 0;
 const normalized = value => value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
 // Retain building, branch, unit, and floor. A floor absent on one side is a mismatch.
-const addressKey = value => normalized(value).replace(/\s+\([가-힣]{2,}\d*(?:동|읍|면|리)\)$/, '')
+export const addressKey = value => normalized(value).replace(/\s+\([가-힣]{2,}\d*(?:동|읍|면|리)\)$/, '')
   .replace(/\s*,\s*/g, ',').replace(/(^|[ ,])b(\d+)층(?=[ ,]|$)/g, '$1지하$2층');
 
 export function savedCuisine(jobs) {
